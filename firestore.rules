@@ -1,8 +1,11 @@
 rules_version = '2';
 // قواعد حماية بيانات منصة «تقوية وإثراء»
-// - الفصول: لا يقرؤها ولا يعدّلها إلا المعلم صاحبها
+// - الفصول: لا يقرؤها ولا يعدّلها إلا المعلم صاحبها (وفيها مفاتيح إجابات الاختبارات)
 // - روابط الطلاب: يقرأ الطالب رابطه برمزه فقط (لا يمكن سرد الروابط)،
-//   ولا يستطيع تغيير شيء سوى حالة إنجاز مهامه
+//   ولا يغيّر إلا حالة مهمة واحدة في كل مرة، وبحسب طريقة إثباتها:
+//     free    : «أنجزت» بضغطة
+//     approve : الطالب يطلب الاعتماد (٤) والمعلم وحده يعتمد (٢)
+//     quiz    : «أنجزت» لا تُقبل إلا مع إجابات تبلغ درجة النجاح، تُصحَّح هنا
 service cloud.firestore {
   match /databases/{database}/documents {
 
@@ -16,15 +19,47 @@ service cloud.firestore {
       allow update: if isOwner() && keepsOwner();
     }
 
+    // إجابة صحيحة رقم j؟ (j < n شرط قبل القراءة حتى لا نتجاوز الطول)
+    function hit(key, s, j, n) { return j < n && key[s.i[j]] == s.a[j]; }
+
+    function passed(rid) {
+      let k = get(/databases/$(database)/documents/classes/$(resource.data.cid)).data.keys[rid];
+      let s = request.resource.data.ans[rid];
+      let n = k.n;
+      return n >= 1 && n <= 10
+        && s.i is list && s.a is list
+        && s.i.size() == n && s.a.size() == n
+        && s.i.toSet().size() == n
+        && [hit(k.a, s, 0, n), hit(k.a, s, 1, n), hit(k.a, s, 2, n), hit(k.a, s, 3, n), hit(k.a, s, 4, n),
+            hit(k.a, s, 5, n), hit(k.a, s, 6, n), hit(k.a, s, 7, n), hit(k.a, s, 8, n), hit(k.a, s, 9, n)]
+           .removeAll([false]).size() >= k.pass;
+    }
+
+    function stepOK(rid, v, m) {
+      return v == 0 || v == 1
+        || (v == 2 && m == 'free')
+        || (v == 4 && m == 'approve')
+        || (v == 2 && m == 'quiz' && passed(rid));
+    }
+
+    function studentOK() {
+      let d = request.resource.data;
+      let o = resource.data;
+      let rid = d.last;
+      return d.diff(o).affectedKeys().hasOnly(['done', 'ans', 'last', 'updated'])
+        && rid is string
+        && d.done is map && d.done.size() <= 200
+        && d.get('ans', {}) is map && d.get('ans', {}).size() <= 200
+        && d.done.diff(o.get('done', {})).affectedKeys().hasOnly([rid])
+        && stepOK(rid, d.done.get(rid, 0), o.get('chk', {}).get(rid, 'free'));
+    }
+
     match /links/{code} {
       allow get: if true;
       allow list: if isOwner();
       allow create: if signedIn() && keepsOwner() && code.size() >= 10;
       allow delete: if isOwner();
-      allow update: if (isOwner() && keepsOwner())
-        || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['done', 'updated'])
-            && request.resource.data.done is map
-            && request.resource.data.done.size() <= 200);
+      allow update: if (isOwner() && keepsOwner()) || studentOK();
     }
 
     match /{other=**} {

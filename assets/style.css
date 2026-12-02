@@ -111,3 +111,34 @@ footer a{color:var(--ok);white-space:nowrap}
 @media(max-width:560px){.task{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:600px){.tab{padding:12px}.tab b{font-size:17px}.nm{min-width:130px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+/* التحقق من الإنجاز */
+.st4{background:var(--e);border-color:var(--e);color:#fff;font-weight:600;animation:pulse 1.8s ease-in-out infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 5px color-mix(in srgb,var(--e) 25%,transparent)}}
+@media (prefers-reduced-motion:reduce){.st4{animation:none}}
+th small.mode{display:block;font-weight:500;font-size:12px;color:var(--mute);margin-top:2px}
+.pend{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;background:var(--el);border:1px solid var(--e);border-radius:12px;padding:10px 14px;margin-bottom:12px;font-size:15px}
+.grid2.tight{gap:12px;margin:0}
+.task.v4{border-inline-start-color:var(--e)}
+.badge{display:inline-block;font-size:13px;font-weight:600;padding:2px 10px;border-radius:99px;background:var(--soft);color:var(--mute);margin-top:6px}
+.wait{font-size:14px;color:var(--e);font-weight:600}
+.task .acts button:disabled{opacity:.5;cursor:not-allowed}
+/* لوحة المشاهدة والاختبار للطالب */
+.panel .box{max-width:760px}
+.player{position:relative;aspect-ratio:16/9;background:#000;border-radius:12px;overflow:hidden;margin-top:12px}
+.player>div,.player iframe{position:absolute;inset:0;width:100%;height:100%}
+.vbar{display:flex;gap:10px;align-items:center;margin-top:10px;font-size:14px;color:var(--mute)}
+.vbar i{flex:1;height:8px;border-radius:99px;background:var(--line);position:relative;overflow:hidden}
+.vbar i span{position:absolute;inset-block:0;inset-inline-start:0;background:var(--ok)}
+.vbar i b{position:absolute;top:0;bottom:0;width:3px;background:var(--run)}
+.qcard{border:1px solid var(--line);border-radius:14px;padding:16px;margin-top:14px}
+.qcard h3{font-size:17px;line-height:1.7}
+.opts{display:grid;gap:8px;margin-top:10px}
+.opt{display:flex;gap:10px;align-items:center;border:1px solid var(--line);border-radius:10px;padding:10px 12px;cursor:pointer;min-height:44px}
+.opt:has(input:checked){border-color:var(--ok);background:var(--soft)}
+.opt.good{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 14%,var(--bg))}
+.opt.no{border-color:#c8452c;background:color-mix(in srgb,#c8452c 10%,var(--bg))}
+.opt input{width:20px;height:20px;accent-color:var(--ok);flex:none}
+.fb{margin-top:10px;font-weight:600}
+.fb.ok{color:var(--ok)}.fb.no{color:#c8452c}
+.box label.opt{display:flex;margin:0;font-weight:400}
+.acts .wait{align-self:center;margin-inline-end:4px}

@@ -58,8 +58,15 @@ export function watchClasses(uid, cb, err){
     un = F.onSnapshot(F.query(F.collection(db,'classes'), F.where('owner','==',uid)), s => cb(s.docs.map(d => ({...d.data(), id:d.id}))), err) });
   return () => { dead = true; un() };
 }
+// مفاتيح إجابات الاختبارات تُحفظ في مستند الفصل (لا يقرؤه الطالب)، وتصحح بها قواعد Firestore
+function buildKeys(res){
+  const k = {};
+  ['s','e'].forEach(t => ((res || {})[t] || []).forEach(r => { if (r.chk === 'quiz' && (r.qs || []).length) k[r.id] = {a:r.qs.map(q => q.a), n:r.n, pass:r.pass} }));
+  return k;
+}
 export async function saveClass(c){
   const {id, ...data} = clone(c);
+  data.keys = buildKeys(data.res);
   if (DEMO) { const d = L.read(); d.classes[id] = data; L.write(d); return }
   const {F, db} = await boot();
   await F.setDoc(F.doc(db,'classes',id), data);
@@ -101,8 +108,29 @@ export function watchLink(code, cb, err){
     un = F.onSnapshot(F.doc(db,'links',code), s => cb(s.exists() ? s.data() : null), err) }).catch(err);
   return () => { dead = true; un() };
 }
-export async function setDone(code, rid, v){
+// ans: {i:[أرقام الأسئلة], a:[الإجابات]} لمهام الاختبار
+export async function setDone(code, rid, v, ans){
+  if (DEMO) {
+    const d = L.read(); const l = d.links[code]; if (!l) return;
+    if (ans) l.ans = {...(l.ans || {}), [rid]: ans};
+    const m = (l.chk || {})[rid] || 'free';
+    const ok = v === 0 || v === 1 || (v === 2 && m === 'free') || (v === 4 && m === 'approve') || (v === 2 && m === 'quiz' && demoPassed(d, l, rid));
+    if (!ok) { const e = new Error('denied'); e.code = 'permission-denied'; throw e }
+    l.done = {...(l.done || {}), [rid]: v}; L.write(d); return;
+  }
+  const {F, db} = await boot();
+  const u = {['done.' + rid]: v, last: rid, updated: F.serverTimestamp()};
+  if (ans) u['ans.' + rid] = ans;
+  await F.updateDoc(F.doc(db,'links',code), u);
+}
+function demoPassed(d, l, rid){
+  const k = ((d.classes[l.cid] || {}).keys || {})[rid], s = (l.ans || {})[rid];
+  if (!k || !s || s.i.length !== k.n || s.a.length !== k.n || new Set(s.i).size !== k.n) return false;
+  return s.i.filter((q, j) => k.a[q] === s.a[j]).length >= k.pass;
+}
+// المعلم يغيّر الحالة بلا شروط
+export async function setDoneTeacher(code, rid, v){
   if (DEMO) { const d = L.read(); const l = d.links[code]; if (!l) return; l.done = {...(l.done || {}), [rid]: v}; L.write(d); return }
   const {F, db} = await boot();
-  await F.updateDoc(F.doc(db,'links',code), {['done.' + rid]: v, updated: F.serverTimestamp()});
+  await F.updateDoc(F.doc(db,'links',code), {['done.' + rid]: v, last: rid, updated: F.serverTimestamp()});
 }

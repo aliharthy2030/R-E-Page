@@ -1,6 +1,7 @@
-import {DEMO, onUser, signIn, signOut, watchClasses, saveClass, deleteClass, watchLinks, writeLinks, setDone, newCode} from './store.js';
+import {DEMO, onUser, signIn, signOut, watchClasses, saveClass, deleteClass, watchLinks, writeLinks, setDoneTeacher as setDone, newCode} from './store.js';
+import {CHK, chkOf, ytId, parseTime, fmtTime, parseQs, qsText, genPrompt, cnt} from './tasks.js';
 
-const ST = ['لم يبدأ','جارٍ','أنجز ✓','غير مطلوب'];
+const ST = ['لم يبدأ','جارٍ','أنجز ✓','غير مطلوب','اعتمِد ←'];
 const TYPES = ['فيديو','ورقة عمل','تمرين تفاعلي','رابط','مشروع','قراءة','تحدٍّ'];
 const TX = {s:{name:'التقوية',who:'طلاب التقوية',res:'مصادر التقوية'}, e:{name:'الإثراء',who:'الطلاب المبدعون',res:'أنشطة الإثراء'}};
 const PK = 'taqwiya-ithraa-prefs';
@@ -54,8 +55,15 @@ const done = (s, r) => ((LINKS[s.code] || {}).done || {})[r.id] || 0;
 function stat(s, list){ let need = 0, ok = 0; list.forEach(r => { const v = done(s, r); if (v !== 3) { need++; if (v === 2) ok++ } }); return {need, ok, p: need ? Math.round(ok / need * 100) : 0} }
 
 // ---------- الحفظ ومزامنة روابط الطلاب ----------
-const linkData = (c, s) => ({owner:U.uid, cid:c.id, name:s.name, t:s.t || '', res:s.t ? c.res[s.t] : [], cls:c.name, teacher:U.name});
-const same = (a, b) => JSON.stringify([a.name, a.t, a.res, a.cls, a.teacher]) === JSON.stringify([b.name, b.t, b.res, b.cls, b.teacher]);
+// ما يراه الطالب من المصدر: بلا إجابات الاختبار (أسئلة وقفات المقطع تبقى بإجاباتها لأنها للتعلّم لا للحكم)
+function pub(r){
+  const o = {id:r.id, title:r.title, type:r.type, url:r.url, note:r.note, chk:chkOf(r)};
+  if (o.chk === 'quiz') { o.qs = (r.qs || []).map(({q, o}) => ({q, o})); o.n = r.n; o.pass = r.pass }
+  if ((r.cps || []).length && ytId(r.url)) o.cps = r.cps;
+  return o;
+}
+const linkData = (c, s) => { const res = s.t ? c.res[s.t].map(pub) : [], chk = {}; res.forEach(r => chk[r.id] = r.chk); return {owner:U.uid, cid:c.id, name:s.name, t:s.t || '', res, chk, cls:c.name, teacher:U.name} };
+const same = (a, b) => JSON.stringify([a.name, a.t, a.res, a.chk, a.cls, a.teacher]) === JSON.stringify([b.name, b.t, b.res, b.chk, b.cls, b.teacher]);
 async function commit(c, extraDels = []){
   render();
   try {
@@ -91,6 +99,13 @@ function sample(){
 async function createSample(){ const {c, d} = sample(); try { await addClass(c, d) } catch(e){ fail(e) } }
 
 // ---------- العرض ----------
+function modeTag(r){
+  const m = chkOf(r), bits = [];
+  if (m === 'quiz') bits.push(`اختبار: ${cnt(r.n, 'q')}، النجاح بـ${ar(r.pass)}`);
+  if (m === 'approve') bits.push('يعتمدها المعلم');
+  if ((r.cps || []).length && ytId(r.url)) bits.push(`${cnt(r.cps.length, 'stop')} في المقطع`);
+  return bits.length ? ` · ${bits.join(' · ')}` : '';
+}
 function render(){
   if (!U) return;
   if (!CL.length) { show(['welcome']); $('#clsBar').hidden = true; $('#tabs').hidden = true; return }
@@ -106,10 +121,11 @@ function render(){
   $('#sample').textContent = c.sample ? 'فصل تجريبي بأسماء افتراضية. أنشئ فصلك من زر «فصل جديد».' : '';
   $('#h1').textContent = 'اختر ' + tx.who; $('#h2').textContent = 'أضف ' + tx.res;
   $('#pick').innerHTML = c.students.length ? c.students.map(s => `<button class="chip${s.t && s.t !== t ? ' other' : ''}" aria-pressed="${s.t === t}" data-pick="${esc(s.id)}" title="${s.t && s.t !== t ? 'في صفحة ' + TX[s.t].name : ''}">${esc(s.name)}</button>`).join('') : `<p class="empty" style="width:100%">أضف أسماء طلاب الفصل من زر «أسماء الطلاب» في الأعلى.</p>`;
-  $('#res').innerHTML = list.length ? list.map(r => { const u = safeUrl(r.url); return `<div class="rc"><span class="ty">${esc(r.type)}</span><h3>${u ? `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(r.title)}</a>` : esc(r.title)}</h3>${r.note ? `<p>${esc(r.note)}</p>` : ''}<div class="acts"><button data-edit="${esc(r.id)}">تعديل</button><button data-rm="${esc(r.id)}">حذف</button></div></div>` }).join('') : `<p class="empty">لا توجد مصادر بعد. اضغط «إضافة مصدر».</p>`;
+  $('#res').innerHTML = list.length ? list.map(r => { const u = safeUrl(r.url); return `<div class="rc"><span class="ty">${esc(r.type)}${modeTag(r)}</span><h3>${u ? `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(r.title)}</a>` : esc(r.title)}</h3>${r.note ? `<p>${esc(r.note)}</p>` : ''}<div class="acts"><button data-edit="${esc(r.id)}">تعديل</button><button data-rm="${esc(r.id)}">حذف</button></div></div>` }).join('') : `<p class="empty">لا توجد مصادر بعد. اضغط «إضافة مصدر».</p>`;
   $('#bAll').hidden = !sts.length; $('#hint').hidden = !sts.length || !list.length;
   if (!sts.length || !list.length) { $('#trk').innerHTML = `<p class="empty">${!sts.length ? 'اختر الطلاب في الخطوة ١' : 'أضف مصدرًا في الخطوة ٢'} ليظهر جدول المتابعة.</p>`; return }
-  $('#trk').innerHTML = `<div class="scroll"><table><thead><tr><th class="nm">الطالب</th>${list.map(r => `<th>${esc(r.title)}</th>`).join('')}<th>رابط الطالب</th></tr></thead><tbody>${sts.map(s => { const x = stat(s, list); return `<tr><td class="nm"><b>${esc(s.name)}</b><div class="prog"><i><span style="width:${x.p}%"></span></i>${ar(x.ok)} من ${ar(x.need)}</div></td>${list.map(r => { const v = done(s, r); return `<td><button class="st st${v}" data-st="${esc(s.id)}|${esc(r.id)}" aria-label="${esc(s.name)}، ${esc(r.title)}: ${ST[v]}">${ST[v]}</button></td>` }).join('')}<td><button data-msg="${esc(s.id)}" style="min-height:40px;font-size:14px;padding:6px 12px">نسخ رابطه</button></td></tr>` }).join('')}</tbody></table></div><div class="legend"><span>«نسخ رابطه» تنسخ رسالة فيها رابط الطالب ومهامه المتبقية لترسلها له أو لولي أمره.</span></div>`;
+  let pend = 0; sts.forEach(s => list.forEach(r => { if (done(s, r) === 4) pend++ }));
+  $('#trk').innerHTML = (pend ? `<div class="pend"><span>لديك ${cnt(pend, 'req')}. راجع عمل الطالب ثم اضغط «اعتمِد» في خانته.</span><button data-appall>اعتماد الكل</button></div>` : '') + `<div class="scroll"><table><thead><tr><th class="nm">الطالب</th>${list.map(r => `<th>${esc(r.title)}${chkOf(r) !== 'free' ? `<small class="mode">${CHK[chkOf(r)].short}</small>` : ''}</th>`).join('')}<th>رابط الطالب</th></tr></thead><tbody>${sts.map(s => { const x = stat(s, list); return `<tr><td class="nm"><b>${esc(s.name)}</b><div class="prog"><i><span style="width:${x.p}%"></span></i>${ar(x.ok)} من ${ar(x.need)}</div></td>${list.map(r => { const v = done(s, r); return `<td><button class="st st${v}" data-st="${esc(s.id)}|${esc(r.id)}" aria-label="${esc(s.name)}، ${esc(r.title)}: ${ST[v]}">${ST[v]}</button></td>` }).join('')}<td><button data-msg="${esc(s.id)}" style="min-height:40px;font-size:14px;padding:6px 12px">نسخ رابطه</button></td></tr>` }).join('')}</tbody></table></div><div class="legend"><span>«نسخ رابطه» تنسخ رسالة فيها رابط الطالب ومهامه المتبقية لترسلها له أو لولي أمره.</span></div>`;
 }
 
 // ---------- النوافذ ----------
@@ -118,7 +134,45 @@ function close(){ $('#modal').classList.remove('on') }
 $('#modal').addEventListener('click', e => { if (e.target.id === 'modal' || e.target.closest('[data-x]')) close() });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') close() });
 function copy(t, msg){ navigator.clipboard.writeText(t).then(() => toast(msg), () => modal(`<h2>انسخ النص</h2><textarea readonly style="margin-top:12px">${esc(t)}</textarea><div class="acts"><button data-x>إغلاق</button></div>`)) }
-function resForm(r){ r = r || {title:'', type:TYPES[0], url:'', note:''}; modal(`<h2>${r.id ? 'تعديل' : 'إضافة'} مصدر ${TX[P.tab].name}</h2><label for="fT">العنوان</label><input id="fT" value="${esc(r.title)}" placeholder="مثال: شرح الحلقات بالفيديو"><label for="fY">النوع</label><select id="fY">${TYPES.map(x => `<option${x === r.type ? ' selected' : ''}>${x}</option>`).join('')}</select><label for="fU">الرابط (اختياري)</label><input id="fU" value="${esc(r.url)}" placeholder="https://" dir="ltr"><label for="fN">التعليمات للطالب (اختياري)</label><input id="fN" value="${esc(r.note)}" placeholder="مثال: حل الأسئلة من ١ إلى ٥"><div class="acts"><button class="pri" id="fGo" data-id="${esc(r.id || '')}">حفظ</button><button data-x>إلغاء</button></div>`) }
+const CHK_HELP = {
+  free:'الطالب يسجّل إنجازه بضغطة. مناسب للمهام البسيطة.',
+  approve:'يضغط الطالب «أنجزت» فتظهر لك خانته «اعتمِد»، ولا تُحتسب حتى تعتمدها. مناسب للأوراق والمشاريع.',
+  quiz:'لا تكتمل المهمة حتى يجتاز الطالب اختبارًا قصيرًا. الأسئلة تُسحب عشوائيًا من البنك في كل محاولة، والتصحيح يتم في الخادم فلا يمكن تجاوزه.'
+};
+function resForm(r){
+  r = r || {title:'', type:TYPES[0], url:'', note:'', chk:'free'};
+  const m = chkOf(r);
+  modal(`<h2>${r.id ? 'تعديل' : 'إضافة'} مصدر ${TX[P.tab].name}</h2>
+  <label for="fT">العنوان</label><input id="fT" value="${esc(r.title)}" placeholder="مثال: شرح الحلقات بالفيديو">
+  <label for="fY">النوع</label><select id="fY">${TYPES.map(x => `<option${x === r.type ? ' selected' : ''}>${x}</option>`).join('')}</select>
+  <label for="fU">الرابط (اختياري)</label><input id="fU" value="${esc(r.url)}" placeholder="https://" dir="ltr">
+  <p class="small mute" id="fYt" hidden>رابط يوتيوب: سيشاهده الطالب داخل صفحته دون تقديم، ولا يظهر زر الإنجاز قبل إكمال المشاهدة.</p>
+  <label for="fN">التعليمات للطالب (اختياري)</label><input id="fN" value="${esc(r.note)}" placeholder="مثال: حل الأسئلة من ١ إلى ٥">
+  <label for="fC">طريقة إثبات الإنجاز</label><select id="fC">${Object.entries(CHK).map(([k, x]) => `<option value="${k}"${k === m ? ' selected' : ''}>${x.name}</option>`).join('')}</select>
+  <p class="small mute" id="fCh"></p>
+  <div class="grid2 tight" id="fQ"><div><label for="fNn">أسئلة كل محاولة</label><input id="fNn" type="number" min="1" max="10" value="${r.n || 10}"></div><div><label for="fP">درجة النجاح</label><input id="fP" type="number" min="1" max="10" value="${r.pass || 8}"></div></div>
+  <div id="fV"><label for="fS">أوقات الوقفات داخل المقطع (اختياري)</label><input id="fS" value="${esc((r.cps || []).map(x => fmtTime(x.t)).join('، '))}" placeholder="مثال: 2:30، 5:10، 8:00" dir="ltr"><p class="small mute">يتوقف المقطع عند كل وقت، ولا يكمل الطالب حتى يجيب سؤال ذلك الجزء.</p></div>
+  <div id="fA"><label for="fQs">الأسئلة</label>
+   <p class="small mute">اكتبها بنفسك، أو اضغط «انسخ أمر التوليد» والصقه في Claude مع نص المقطع أو ملخص الدرس، ثم الصق الناتج هنا. السؤال الذي يبدأ بسطر <b dir="ltr">@2:30</b> وقفة في المقطع، والبقية بنك الاختبار.</p>
+   <div class="bar" style="margin-bottom:8px"><button id="fGen">انسخ أمر التوليد</button></div>
+   <textarea id="fGenOut" readonly hidden style="min-height:120px;margin-bottom:8px" aria-label="أمر التوليد"></textarea>
+   <textarea id="fQs" style="min-height:220px" placeholder="س: ما ناتج 3 > 2 في بايثون؟&#10;- False&#10;* True&#10;- 1&#10;- خطأ في الكود">${esc(qsText(r))}</textarea>
+   <p class="small" id="fQi"></p><p class="small" id="fQe" style="color:#c8452c"></p></div>
+  <div class="acts"><button class="pri" id="fGo" data-id="${esc(r.id || '')}">حفظ</button><button data-x>إلغاء</button></div>`);
+  resSync();
+}
+function resSync(){
+  if (!$('#fC')) return;
+  const m = $('#fC').value, yt = !!ytId($('#fU').value);
+  $('#fCh').textContent = CHK_HELP[m]; $('#fYt').hidden = !yt;
+  $('#fQ').hidden = m !== 'quiz'; $('#fV').hidden = !yt; $('#fA').hidden = m !== 'quiz' && !yt;
+  const p = parseQs($('#fQs').value), bits = [];
+  if (p.cps.length) bits.push(`${cnt(p.cps.length, 'stop')} في المقطع`);
+  if (p.qs.length) bits.push(`${cnt(p.qs.length, 'q')} في بنك الاختبار`);
+  $('#fQi').textContent = bits.length ? 'فُهم: ' + bits.join('، ') : '';
+  $('#fQe').textContent = p.errs.slice(0, 3).join(' · ');
+}
+$('#modal').addEventListener('input', resSync); $('#modal').addEventListener('change', resSync);
 const importForm = () => modal(`<h2>استيراد بيانات</h2><p class="mute">الصق النص الذي نسخته من زر «نسخ البيانات» في النسخة السابقة أو «نسخ بيانات الفصل» هنا. ستُضاف الفصول كفصول جديدة بروابط جديدة للطلاب.</p><textarea id="iT" style="margin-top:12px"></textarea><div class="acts"><button class="pri" id="iGo">استيراد</button><button data-x>إلغاء</button></div>`);
 const newForm = () => modal(`<h2>فصل جديد</h2><label for="nN">اسم الفصل</label><input id="nN" placeholder="مثال: ٢/٣ إدارة أعمال"><div class="acts"><button class="pri" id="nGo">إنشاء</button><button data-x>إلغاء</button></div>`);
 function msgFor(c, s){
@@ -142,7 +196,7 @@ document.addEventListener('click', async e => {
         const map = {}, dn = {};
         const st = (k.students || []).map(s => { const n = {id:uid(), name:String(s.name || ''), t:s.t === 's' || s.t === 'e' ? s.t : '', code:newCode()}; map[s.id] = n; return n });
         const rmap = {}; const res = {s:[], e:[]};
-        ['s','e'].forEach(x => (k.res && k.res[x] || []).forEach(r => { const n = {id:uid(), title:String(r.title || ''), type:r.type || TYPES[0], url:safeUrl(r.url), note:String(r.note || '')}; rmap[r.id] = n.id; res[x].push(n) }));
+        ['s','e'].forEach(x => (k.res && k.res[x] || []).forEach(r => { const n = {id:uid(), title:String(r.title || ''), type:r.type || TYPES[0], url:safeUrl(r.url), note:String(r.note || ''), chk:chkOf(r), qs:Array.isArray(r.qs) ? r.qs : [], cps:Array.isArray(r.cps) ? r.cps : [], n:+r.n || 0, pass:+r.pass || 0}; if (n.chk === 'quiz' && !(n.qs.length >= n.n && n.n >= 1 && n.n <= 10 && n.pass >= 1 && n.pass <= n.n)) n.chk = 'free'; rmap[r.id] = n.id; res[x].push(n) }));
         Object.entries(k.done || {}).forEach(([key, val]) => { const [si, ri] = key.split('|'); if (map[si] && rmap[ri]) (dn[map[si].code] ||= {})[rmap[ri]] = val });
         await addClass({id:uid(), name:String(k.name || 'فصل'), students:st, res}, dn);
       }
@@ -155,18 +209,42 @@ document.addEventListener('click', async e => {
   if (d.pick) { const s = c.students.find(x => x.id === d.pick); s.t = s.t === t ? '' : t; commit(c); return }
   if (d.st) {
     const [si, ri] = d.st.split('|'); const s = c.students.find(x => x.id === si), r = c.res[t].find(x => x.id === ri);
-    const v = (done(s, r) + 1) % 4;
+    const cur = done(s, r), v = cur === 4 ? 2 : (cur + 1) % 4;
     const l = LINKS[s.code]; if (l) { l.done = {...(l.done || {}), [ri]: v}; render(); const n = document.querySelector(`[data-st="${CSS.escape(d.st)}"]`); n && n.focus() }
     setDone(s.code, ri, v).catch(fail); return;
   }
+  if (d.appall !== undefined) {
+    const sts = c.students.filter(s => s.t === t), jobs = [];
+    sts.forEach(s => c.res[t].forEach(r => { if (done(s, r) === 4) { const l = LINKS[s.code]; l.done = {...l.done, [r.id]: 2}; jobs.push(setDone(s.code, r.id, 2)) } }));
+    render(); Promise.all(jobs).then(() => toast('اعتُمدت ' + cnt(jobs.length, 'task')), fail); return;
+  }
   if (b.id === 'bRes') { resForm(); return }
+  if (b.id === 'fGen') {
+    const n = +$('#fNn').value || 10;
+    const stops = $('#fS').value.split(/[,،\s]+/).filter(Boolean).map(parseTime).filter(x => !isNaN(x)).sort((a, b) => a - b);
+    const txt = genPrompt({title:$('#fT').value.trim() || 'الدرس', url:$('#fU').value.trim(), note:$('#fN').value.trim(), stops: ytId($('#fU').value) ? stops : [], n});
+    const out = $('#fGenOut'); out.value = txt;
+    navigator.clipboard.writeText(txt).then(() => { out.hidden = true; toast('نُسخ الأمر. الصقه في Claude مع نص المقطع، ثم الصق الأسئلة الناتجة هنا') }, () => { out.hidden = false; out.select(); toast('انسخ الأمر من المربع الظاهر') });
+    return;
+  }
   if (d.edit) { resForm(c.res[t].find(r => r.id === d.edit)); return }
   if (d.rm) { const r = c.res[t].find(x => x.id === d.rm); modal(`<h2>حذف «${esc(r.title)}»؟</h2><p>سيُحذف المصدر من روابط جميع الطلاب.</p><div class="acts"><button id="rmGo" class="danger" data-id="${esc(r.id)}">حذف</button><button data-x>إلغاء</button></div>`); return }
   if (b.id === 'rmGo') { c.res[t] = c.res[t].filter(r => r.id !== d.id); close(); commit(c); return }
   if (b.id === 'fGo') {
     const title = $('#fT').value.trim(); if (!title) { $('#fT').focus(); return }
-    const v = {title, type:$('#fY').value, url:$('#fU').value.trim(), note:$('#fN').value.trim()};
+    const v = {title, type:$('#fY').value, url:$('#fU').value.trim(), note:$('#fN').value.trim(), chk:$('#fC').value};
     if (v.url && !safeUrl(v.url)) { toast('الرابط يجب أن يبدأ بـ https://'); $('#fU').focus(); return }
+    const P2 = parseQs($('#fQs').value), err = m => { $('#fQe').textContent = m; $('#fQs').focus() };
+    if (P2.errs.length) { err(P2.errs.slice(0, 3).join(' · ')); return }
+    if (P2.cps.length && !ytId(v.url)) { err('الأسئلة التي تبدأ بوقت (@) تعمل مع روابط يوتيوب فقط. احذف سطر الوقت أو ضع رابط يوتيوب.'); return }
+    v.cps = P2.cps; v.qs = P2.qs; v.n = 0; v.pass = 0;
+    if (v.chk === 'quiz') {
+      const n = Math.round(+$('#fNn').value), pass = Math.round(+$('#fP').value);
+      if (!(n >= 1 && n <= 10)) { err('عدد أسئلة المحاولة من ١ إلى ١٠.'); return }
+      if (P2.qs.length < n) { err(`بنك الاختبار فيه ${cnt(P2.qs.length, 'q')} فقط، وعدد أسئلة المحاولة ${ar(n)}. أضف أسئلة بلا سطر وقت، أو قلّل العدد.`); return }
+      if (!(pass >= 1 && pass <= n)) { err('درجة النجاح بين ١ وعدد أسئلة المحاولة.'); return }
+      v.n = n; v.pass = pass;
+    } else v.qs = [];
     if (d.id) Object.assign(c.res[t].find(r => r.id === d.id), v); else c.res[t].push({id:uid(), ...v});
     close(); commit(c); toast('حُفظ المصدر'); return;
   }
