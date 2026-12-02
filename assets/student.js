@@ -23,7 +23,7 @@ else {
   $('#loading').hidden = false;
   let got = false;
   const slow = setTimeout(() => { if (!got) $('#loading').textContent = 'التحميل يأخذ وقتًا أطول من المعتاد… تحقق من الإنترنت، أو حدّث الصفحة بعد قليل.' }, 12000);
-  watchLink(code, l => { got = true; clearTimeout(slow); L = l; render() }, () => { got = true; clearTimeout(slow); ask('تعذّر الاتصال. تحقق من الإنترنت ثم حدّث الصفحة.') });
+  watchLink(code, l => { got = true; clearTimeout(slow); L = l; render() }, e => { got = true; clearTimeout(slow); ask(e && e.code === 'permission-denied' ? 'لا يمكن فتح هذا الرابط حاليًا. أخبر معلمك. (permission-denied)' : 'تعذّر الاتصال. تحقق من الإنترنت ثم حدّث الصفحة.' + (e && e.code ? ' (' + e.code + ')' : '')) });
 }
 
 function render(){
