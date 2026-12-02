@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>لوحة المعلم · تقوية وإثراء</title>
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600&family=Readex+Pro:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<header class="band tabbed" id="hdr">
+ <div class="wrap">
+  <div class="hd">
+   <div>
+    <h1>تقوية وإثراء</h1>
+    <p>ضع مصادر التقوية لمن يحتاج دعمًا، ومصادر الإثراء للمبدعين، وأرسل لكل طالب رابطه ليسجّل إنجازه بنفسه.</p>
+   </div>
+   <div class="bar" id="clsBar" hidden>
+    <label for="cls" style="color:#bfe0cd">الفصل</label>
+    <select id="cls"></select>
+    <button id="bNew">فصل جديد</button>
+    <button id="bEdit">أسماء الطلاب</button>
+   </div>
+  </div>
+  <div class="bar" style="margin-top:12px" id="userBar" hidden><span class="who" id="who"></span><button id="bOut" style="min-height:36px;padding:4px 12px;font-size:14px">تسجيل الخروج</button></div>
+  <div class="tabs" role="tablist" id="tabs" hidden>
+   <button class="tab" role="tab" id="tS" data-tab="s"><b>صفحة التقوية</b><span>للطلاب الذين يحتاجون دعمًا</span></button>
+   <button class="tab" role="tab" id="tE" data-tab="e"><b>صفحة الإثراء</b><span>للطلاب المبدعين</span></button>
+  </div>
+ </div>
+</header>
+
+<div class="band" id="demoNote" style="padding-bottom:0" hidden><div class="wrap warn">وضع تجريبي: لم يُربط Firebase بعد، فالبيانات تُحفظ على هذا الجهاز فقط، وروابط الطلاب تعمل على هذا الجهاز فقط.</div></div>
+
+<main class="band" id="gate" hidden>
+ <div class="wrap narrow card" style="--a:var(--ok)">
+  <h2>ادخل بحساب Google</h2>
+  <p class="mute">كل معلم يرى فصوله وطلابه فقط. لا يحتاج الطالب إلى حساب؛ يصله رابط خاص به.</p>
+  <div class="acts"><button class="pri" id="bIn">الدخول بحساب Google</button></div>
+  <p class="small mute" id="gateMsg"></p>
+ </div>
+</main>
+
+<main class="band" id="loading"><div class="wrap"><p class="empty">جارٍ التحميل…</p></div></main>
+
+<main class="band" id="welcome" hidden>
+ <div class="wrap narrow card" style="--a:var(--ok)">
+  <h2>أهلًا بك، لنبدأ بأول فصل</h2>
+  <p class="mute">أنشئ فصلك والصق أسماء الطلاب من Excel أو نور، أو جرّب المنصة بفصل تجريبي بأسماء افتراضية.</p>
+  <div class="acts"><button class="pri" data-act="new">فصل جديد</button><button data-act="sample">فصل تجريبي</button><button data-act="import">استيراد نسخة سابقة</button></div>
+ </div>
+</main>
+
+<main class="band" id="main" hidden>
+ <div class="wrap">
+  <div class="top"><div class="nums" id="nums"></div><p class="small mute" id="sample"></p></div>
+
+  <section class="step">
+   <div class="sh"><div><span class="no">١</span><div><h2 id="h1"></h2><p class="small mute">اضغط على اسم الطالب لإضافته أو إزالته.</p></div></div></div>
+   <div class="chips" id="pick"></div>
+  </section>
+
+  <section class="step">
+   <div class="sh"><div><span class="no">٢</span><div><h2 id="h2"></h2><p class="small mute">فيديو، ورقة عمل، تمرين، رابط، مشروع… كل مصدر يظهر لجميع طلاب الصفحة في روابطهم.</p></div></div><button class="pri" id="bRes">إضافة مصدر</button></div>
+   <div class="res" id="res"></div>
+  </section>
+
+  <section class="step">
+   <div class="sh"><div><span class="no">٣</span><div><h2>أرسل الروابط وتابع الإنجاز</h2><p class="small mute">الطالب يسجّل «بدأت» و«أنجزت» من رابطه، ويظهر هنا مباشرة. ويمكنك تغيير الحالة بالضغط عليها.</p></div></div><button id="bAll">نسخ روابط الجميع</button></div>
+   <p class="hint" id="hint">اسحب الجدول جانبيًا لرؤية بقية المصادر.</p>
+   <div id="trk"></div>
+  </section>
+ </div>
+</main>
+
+<section class="band" id="extra" style="background:var(--soft)" hidden>
+ <div class="wrap grid2">
+  <div class="note">
+   <h3 style="margin-bottom:6px">خصوصية الطلاب</h3>
+   <p>لكل طالب رابط خاص لا يرى فيه إلا اسمه ومهامه، ولا تظهر فيه كلمة «تقوية» ولا «إثراء». أرسل كل رابط لصاحبه فقط، لا في مجموعة الفصل.</p>
+  </div>
+  <div>
+   <h3 style="margin-bottom:8px">نسخة احتياطية</h3>
+   <div class="bar"><button id="bCopy">نسخ بيانات الفصل</button><button data-act="import">استيراد بيانات</button><button id="bDel">حذف الفصل</button></div>
+  </div>
+ </div>
+</section>
+
+<footer class="band"><div class="wrap">فكرة وإعداد: علي الحارثي · <a href="https://x.com/AliAboFahd99">‎@AliAboFahd99</a> · منصة مجانية للمعلمين والمعلمات · <a href="./">الصفحة الرئيسية</a></div></footer>
+
+<div class="modal" id="modal" role="dialog" aria-modal="true"><div class="box" id="box"></div></div>
+<div class="toast" id="toast" role="status"></div>
+<script type="module" src="assets/teacher.js"></script>
+</body>
+</html>

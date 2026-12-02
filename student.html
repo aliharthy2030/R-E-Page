@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>مهامي</title>
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600&family=Readex+Pro:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<header class="band">
+ <div class="wrap narrow">
+  <h1 id="hi">مهامي</h1>
+  <p id="sub" style="color:#bfe0cd;margin-top:8px"></p>
+  <div class="big" id="big" hidden><i><span id="bar"></span></i><b id="pct" style="font-family:'Readex Pro',sans-serif"></b></div>
+ </div>
+</header>
+
+<main class="band">
+ <div class="wrap narrow">
+  <form id="enter" class="card" hidden>
+   <h2>ادخل رمزك</h2>
+   <p class="mute">الرمز في الرابط الذي أرسله لك معلمك، ويتكون من ١٠ أحرف وأرقام إنجليزية.</p>
+   <label for="code" class="small">الرمز</label>
+   <input id="code" dir="ltr" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="مثال: k7m2p9qr4t">
+   <p class="small" id="err" style="color:#c8452c"></p>
+   <div class="acts"><button class="pri" type="submit">دخول</button></div>
+  </form>
+  <p class="empty" id="loading" hidden>جارٍ تحميل مهامك…</p>
+  <div id="view" hidden></div>
+ </div>
+</main>
+
+<footer class="band"><div class="wrap narrow">منصة تقوية وإثراء · فكرة وإعداد: علي الحارثي · <a href="https://x.com/AliAboFahd99">‎@AliAboFahd99</a></div></footer>
+<div class="toast" id="toast" role="status"></div>
+<script type="module" src="assets/student.js"></script>
+</body>
+</html>

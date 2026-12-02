@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>تقوية وإثراء · منصة مجانية للمعلمين والمعلمات</title>
+<meta name="description" content="ضع مصادر التقوية لمن يحتاج دعمًا ومصادر الإثراء للمبدعين، وأرسل لكل طالب رابطه ليسجّل إنجازه بنفسه.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600&family=Readex+Pro:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<header class="band">
+ <div class="wrap">
+  <h1>تقوية وإثراء</h1>
+  <p style="color:#bfe0cd;margin-top:10px;max-width:60ch">منصة مجانية للمعلمين والمعلمات: ضع مصادر التقوية لمن يحتاج دعمًا، ومصادر الإثراء للمبدعين، وأرسل لكل طالب رابطه الخاص ليسجّل إنجازه بنفسه، وتابع الجميع من لوحة واحدة.</p>
+ </div>
+</header>
+<main class="band">
+ <div class="wrap grid2" style="align-items:stretch">
+  <section class="card" style="--a:var(--ok)">
+   <h2>للمعلم والمعلمة</h2>
+   <p class="mute">ادخل بحساب Google، وأنشئ فصلك، والصق أسماء الطلاب من Excel أو نور، ثم أضف المصادر وأرسل الروابط.</p>
+   <ol class="mute small" style="margin:0;padding-inline-start:20px">
+    <li>اختر الطلاب لصفحة التقوية أو صفحة الإثراء</li>
+    <li>أضف المصادر: فيديو، ورقة عمل، تمرين، مشروع…</li>
+    <li>أرسل لكل طالب رابطه، وتابع إنجازه لحظة بلحظة</li>
+   </ol>
+   <div class="acts"><a class="btn pri" href="teacher.html">لوحة المعلم</a></div>
+  </section>
+  <form class="card" style="--a:var(--e)" id="go">
+   <h2>للطالب</h2>
+   <p class="mute">افتح الرابط الذي أرسله لك معلمك، أو اكتب رمزك هنا.</p>
+   <label for="code" class="small">الرمز</label>
+   <input id="code" dir="ltr" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="مثال: k7m2p9qr4t">
+   <div class="acts"><button class="pri" type="submit">عرض مهامي</button></div>
+  </form>
+ </div>
+</main>
+<footer class="band"><div class="wrap">فكرة وإعداد: علي الحارثي · <a href="https://x.com/AliAboFahd99">‎@AliAboFahd99</a> · منصة مجانية للمعلمين والمعلمات</div></footer>
+<script>
+document.getElementById('go').addEventListener('submit',e=>{e.preventDefault();const v=document.getElementById('code').value.toLowerCase().replace(/[^a-z0-9]/g,'');if(v)location.href='student.html?k='+v});
+</script>
+</body>
+</html>
