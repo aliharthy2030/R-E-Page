@@ -21,7 +21,9 @@ $('#enter').addEventListener('submit', e => {
 if (!code) ask();
 else {
   $('#loading').hidden = false;
-  watchLink(code, l => { L = l; render() }, () => ask('تعذّر الاتصال. تحقق من الإنترنت ثم حدّث الصفحة.'));
+  let got = false;
+  const slow = setTimeout(() => { if (!got) $('#loading').textContent = 'التحميل يأخذ وقتًا أطول من المعتاد… تحقق من الإنترنت، أو حدّث الصفحة بعد قليل.' }, 12000);
+  watchLink(code, l => { got = true; clearTimeout(slow); L = l; render() }, () => { got = true; clearTimeout(slow); ask('تعذّر الاتصال. تحقق من الإنترنت ثم حدّث الصفحة.') });
 }
 
 function render(){
