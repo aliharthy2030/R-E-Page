@@ -111,7 +111,7 @@ function openVideo(r){
     $('#stop').innerHTML = `<div class="qcard"><p class="fb ok">أحسنت، أكملت مشاهدة المقطع ✓</p><div class="acts">${m === 'quiz' ? `<button class="pri" data-go="quiz">ابدأ الاختبار الآن</button>` : m === 'approve' ? `<button class="pri" data-go="4">أنجزت، أرسلها لمعلمك</button>` : `<button class="pri" data-go="2">سجّل إنجازي</button>`}</div></div>`;
   };
   const showStop = k => {
-    cur = k; const c = cps[k]; let wrong = 0;
+    cur = k; const c = cps[k];
     const order = shuffle(c.o.map((_, i) => i));
     $('#stop').innerHTML = `<div class="qcard"><span class="ty small mute">وقفة ${ar(k + 1)} من ${ar(cps.length)} · عند ${fmtTime(c.t)}</span><h3>${esc(c.q)}</h3><div class="opts">${order.map(i => `<label class="opt"><input type="radio" name="sq" value="${i}"><span>${esc(c.o[i])}</span></label>`).join('')}</div><p class="fb" id="sfb"></p><div class="acts"><button class="pri" id="sChk">تحقّق</button><button id="sBack">أعد مشاهدة الجزء</button></div></div>`;
     $('#sChk').onclick = () => {
@@ -124,15 +124,15 @@ function openVideo(r){
         $('#sGo').onclick = () => { $('#stop').innerHTML = ''; P && P.playVideo() };
         if (dur && w.m >= dur - 2 && cps.every((_, j) => w.s.includes(j))) finish();
       } else {
-        wrong++; x.closest('.opt').classList.add('no'); x.checked = false; fb.className = 'fb no';
-        if (wrong >= 2) {
-          $$opt(c.a).classList.add('good'); fb.textContent = 'الإجابة الصحيحة موضّحة باللون الأخضر. اخترها لتكمل.';
-        } else fb.textContent = 'ليست صحيحة. حاول مرة أخرى، أو أعد مشاهدة الجزء.';
+        // محاولة واحدة: الخطأ يقفل السؤال ويعيد الطالب لمشاهدة الجزء، ثم يعود السؤال بخيارات مرتبة من جديد
+        w.m = Math.min(w.m, k ? cps[k - 1].t : 0); save();
+        x.closest('.opt').classList.add('no'); document.querySelectorAll('#stop input').forEach(i => i.disabled = true);
+        fb.className = 'fb no'; fb.textContent = 'إجابة غير صحيحة. شاهد هذا الجزء مرة أخرى، وسيظهر لك السؤال من جديد عند نهايته.';
+        $('#sChk').remove(); $('#sBack').classList.add('pri'); $('#sBack').textContent = 'أعد مشاهدة الجزء';
       }
     };
     $('#sBack').onclick = () => { const from = k ? cps[k - 1].t : 0; $('#stop').innerHTML = ''; cur = -1; P.seekTo(from, true); P.playVideo() };
   };
-  const $$opt = i => $(`#stop input[value="${i}"]`).closest('.opt');
 
   loadYT().then(() => {
     if (!$('#yt')) return;
